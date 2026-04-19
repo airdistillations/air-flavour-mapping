@@ -1,0 +1,1600 @@
+<!DOCTYPE html><html lang="en"><head>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wine Aroma Composer · 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f5f7;
+  --bg2:#ffffff;
+  --surface:#ffffff;
+  --surface2:#f2f2f4;
+  --text:#1d1d1f;
+  --text-dim:#6e6e73;
+  --accent:#ff7a47;
+  --accent2:#ffb088;
+  --hair:rgba(0,0,0,0.08);
+  --pill-radius:999px;
+  --pill-bg:rgba(255,255,255,0.95);
+  --pill-border:rgba(0,0,0,0.08);
+  --pill-text:#1d1d1f;
+}
+body[data-bg="dark"]{
+  --bg:#0b0809;--bg2:#14100f;--surface:#1a1618;--surface2:#221e20;
+  --text:#ede6e0;--text-dim:#8a7e78;--hair:rgba(255,255,255,0.1);
+  --pill-bg:rgba(26,22,24,0.85);--pill-border:rgba(255,255,255,0.12);--pill-text:#ede6e0;
+}
+body[data-bg="hybrid"]{
+  --table-bg:#0e0b0d;--table-text:#ede6e0;--table-hair:rgba(255,255,255,0.1);
+  --pill-bg:rgba(26,22,24,0.9);--pill-border:rgba(255,255,255,0.12);--pill-text:#ede6e0;
+}
+body[data-pill="sharp"]{--pill-radius:10px}
+body[data-pill="rounded"]{--pill-radius:999px}
+body[data-pill="glassy"]{--pill-radius:14px;--pill-bg:rgba(255,255,255,0.55)}
+body[data-bg="dark"][data-pill="glassy"],
+body[data-bg="hybrid"][data-pill="glassy"]{--pill-bg:rgba(255,255,255,0.08)}
+html{font-size:16px}
+body{
+  font-family:'Geist',system-ui,sans-serif;
+  background:
+    radial-gradient(1200px 700px at 20% -10%, #fff3ea 0%, transparent 60%),
+    radial-gradient(1000px 600px at 100% 10%, #eef4ff 0%, transparent 55%),
+    var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+.noise{display:none}
+.vignette{display:none}
+
+header{text-align:center;padding:22px 20px 4px;position:relative;z-index:2;max-width:820px;margin:0 auto}
+header h1{
+  font-family:'Geist',system-ui,sans-serif;font-weight:500;
+  font-size:clamp(1.6rem,2.8vw,2.3rem);
+  color:var(--text);
+  letter-spacing:-.02em;
+}
+header p{color:var(--text-dim);font-size:.82rem;margin-top:8px;letter-spacing:.01em;line-height:1.55;max-width:640px;margin-left:auto;margin-right:auto}
+header p + p{margin-top:6px;opacity:.9;font-size:.76rem}
+
+.legend{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;padding:10px 20px 2px;position:relative;z-index:2}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:.68rem;color:var(--text-dim);letter-spacing:.03em}
+.legend-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+
+.app{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:22px;
+  padding:10px 22px 16px;
+  max-width:1760px;
+  margin:0 auto;
+  position:relative;z-index:2;
+  align-items:start;
+}
+@media(min-width:1200px){
+  .app{grid-template-columns:minmax(360px, 1fr) minmax(520px, 1.4fr);}
+}
+.col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.col-right{align-items:stretch}
+.stage{
+  position:relative;width:100%;max-width:520px;aspect-ratio:1;
+  border-radius:50%;
+  margin:0 auto;
+}
+.col-title{
+  font-family:'Geist',system-ui,sans-serif;
+  font-size:.72rem;font-weight:600;
+  color:var(--text-dim);
+  text-align:center;letter-spacing:.12em;text-transform:uppercase;
+}
+.col-title em{font-style:normal;color:var(--accent)}
+
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+
+.tip{
+  position:absolute;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);
+  border:1px solid var(--hair);
+  color:var(--text);padding:8px 14px;border-radius:12px;font-size:.82rem;
+  pointer-events:none;z-index:100;white-space:nowrap;
+  box-shadow:0 10px 30px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
+  opacity:0;transition:opacity .15s;
+}
+.tip.on{opacity:1}
+.tip em{font-style:normal;margin-right:5px;font-size:1.05rem}
+.tip small{display:block;color:var(--text-dim);font-size:.68rem;margin-top:2px;letter-spacing:.03em}
+
+.selection-bar{
+  width:100%;
+  background:rgba(255,255,255,.72);
+  border:1px solid var(--hair);
+  border-radius:18px;padding:18px 22px;
+  backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:0 1px 2px rgba(0,0,0,.04), 0 10px 40px rgba(0,0,0,.05);
+}
+.bar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.bar-title{font-size:.78rem;color:var(--text-dim);font-weight:600;text-transform:uppercase;letter-spacing:.1em}
+.bar-count{
+  font-size:.72rem;color:#fff;
+  background:var(--accent);padding:3px 11px;border-radius:99px;
+  font-weight:700;
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px 5px 8px;border-radius:9px;
+  font-size:.76rem;font-weight:500;
+  cursor:pointer;transition:all .2s;
+  border:1px solid var(--hair);
+  color:var(--text);
+  animation:chipIn .35s cubic-bezier(.22,1,.36,1);
+}
+@keyframes chipIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.chip:hover{border-color:rgba(255,80,80,.5);background:rgba(255,70,70,.1)!important}
+.chip:hover .chip-x{opacity:1;color:#ff7070}
+.chip-emoji{font-size:1rem}
+.chip-x{opacity:.3;font-size:.7rem;margin-left:2px;transition:all .2s}
+.chips-empty{color:var(--text-dim);font-size:.82rem;opacity:.5;padding:4px 0}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 24px;border-radius:11px;border:none;
+  font-family:'Geist',sans-serif;font-size:.82rem;font-weight:600;
+  cursor:pointer;transition:all .25s;letter-spacing:.02em;
+}
+.btn-primary{
+  background:var(--accent);
+  color:#fff;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,122,71,.35)}
+.btn-primary:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{
+  background:rgba(0,0,0,.04);color:var(--text);
+  border:1px solid var(--hair);
+}
+.btn-ghost:hover{background:rgba(0,0,0,.07)}
+.btn-ghost:disabled{opacity:.3;cursor:not-allowed}
+
+.empty-state{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  pointer-events:none;color:var(--text-dim);text-align:center;
+  transition:opacity .4s;
+}
+.empty-state .ico{font-size:3rem;margin-bottom:14px;opacity:.5}
+.empty-state p{font-size:.9rem;line-height:1.6;max-width:260px;opacity:.75}
+.empty-state::before{
+  content:'';position:absolute;width:70%;height:70%;
+  border:1.5px dashed rgba(0,0,0,.1);border-radius:50%;
+  animation:slowSpin 40s linear infinite;
+}
+@keyframes slowSpin{to{transform:rotate(360deg)}}
+
+.hint{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  font-size:.68rem;color:var(--text-dim);opacity:.45;letter-spacing:.1em;
+  text-transform:uppercase;pointer-events:none;
+}
+
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:rgba(255,255,255,.95);backdrop-filter:blur(20px);
+  border:1px solid var(--hair);
+  color:var(--text);padding:11px 24px;border-radius:13px;
+  font-size:.84rem;font-weight:500;z-index:200;
+  box-shadow:0 14px 40px rgba(0,0,0,.15);
+  opacity:0;transition:all .35s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast em{font-style:normal;margin-right:7px;color:var(--accent)}
+
+@media(max-width:1100px){
+  .app{grid-template-columns:1fr;max-width:900px}
+}
+/* drop old media */
+
+/* ─── PHASE TABLE ─── */
+.phase-card{
+  background:var(--table-bg, rgba(255,255,255,.72));
+  color:var(--table-text, var(--text));
+  border:1px solid var(--table-hair, var(--hair));
+  border-radius:24px;
+  padding:22px 22px 18px;
+  backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:0 1px 2px rgba(0,0,0,.04), 0 20px 60px rgba(0,0,0,.08);
+  position:relative;
+  width:100%;
+}
+.phase-card.drop-active{
+  box-shadow:0 0 0 2px var(--accent), 0 20px 60px rgba(255,122,71,.25);
+}
+.phase-head{
+  display:grid;grid-template-columns:72px 1fr 1fr 1fr;gap:12px;
+  padding:0 6px 10px;
+}
+.phase-head-label{font-size:.7rem;font-weight:600;letter-spacing:.14em;color:var(--text-dim);text-transform:uppercase;text-align:center;align-self:end}
+.phase-head-label.strong{color:var(--table-text, var(--text));font-size:.88rem;font-weight:600;letter-spacing:.22em}
+
+.phase-grid{
+  display:grid;grid-template-columns:72px 1fr 1fr 1fr;gap:10px;
+  position:relative;
+}
+.phase-side{
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  font-size:.68rem;font-weight:600;letter-spacing:.22em;color:var(--text-dim);
+  text-transform:uppercase;text-align:center;
+  display:flex;align-items:center;justify-content:center;
+  padding:8px 0;
+}
+.phase-col{
+  min-height:320px;
+  border-radius:18px;
+  border:1px dashed var(--table-hair, var(--hair));
+  padding:12px 10px;
+  display:flex;flex-direction:column;gap:10px;
+  transition:background .2s, border-color .2s;
+  position:relative;
+}
+.phase-col.over{
+  background:rgba(255,122,71,.08);
+  border-color:var(--accent);
+  border-style:solid;
+}
+.phase-col-empty{
+  margin:auto;color:var(--text-dim);opacity:.55;font-size:.78rem;text-align:center;
+  padding:10px 14px;line-height:1.5;max-width:180px;
+}
+.phase-layer-band{
+  position:absolute;left:12px;right:12px;border-radius:12px;pointer-events:none;
+  background:linear-gradient(180deg, transparent, rgba(0,0,0,.02), transparent);
+}
+
+/* pill inside phase table */
+.ap{
+  display:flex;align-items:center;gap:10px;
+  padding:6px 12px 6px 8px;
+  background:var(--pill-bg);
+  border:1px solid var(--pill-border);
+  color:var(--pill-text);
+  border-radius:var(--pill-radius);
+  font-size:.82rem;font-weight:500;letter-spacing:.02em;
+  box-shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 16px rgba(0,0,0,.06);
+  cursor:grab;user-select:none;
+  transition:transform .15s, box-shadow .15s, opacity .15s;
+  position:relative;
+  backdrop-filter:blur(10px);
+  flex-wrap:wrap;
+}
+.ap:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(0,0,0,.05), 0 10px 24px rgba(0,0,0,.1)}
+.ap.dragging{opacity:.4;cursor:grabbing}
+.ap-emoji{font-size:1.1rem;line-height:1;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;background:rgba(0,0,0,.04);border-radius:50%}
+.ap-name{flex:1;text-transform:uppercase;font-size:.74rem;letter-spacing:.08em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-remove{opacity:0;transition:opacity .15s;font-size:.85rem;color:var(--text-dim);padding:0 2px;cursor:pointer}
+.ap:hover .ap-remove{opacity:1}
+/* Impact slider row */
+.ap-slider-row{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;padding:0 2px}
+.ap-slider{
+  flex:1;appearance:none;-webkit-appearance:none;
+  height:4px;border-radius:2px;
+  background:rgba(0,0,0,.08);
+  outline:none;cursor:pointer;
+}
+.ap-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--accent);border:2px solid #fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:grab;
+}
+.ap-slider::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;
+  background:var(--accent);border:2px solid #fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:grab;
+}
+.ap-impact-value{font-size:.68rem;font-weight:700;color:var(--accent);min-width:34px;text-align:right;letter-spacing:.03em}
+
+/* ghost pill being dragged from wheel */
+.ghost{
+  position:fixed;z-index:9999;pointer-events:none;
+  transform:translate(-50%,-50%) scale(1.05);
+  box-shadow:0 12px 40px rgba(0,0,0,.25);
+}
+
+.read-line{
+  margin-top:14px;padding:12px 18px;
+  font-size:.78rem;color:var(--text-dim);line-height:1.55;
+  border-top:1px solid var(--table-hair, var(--hair));
+  text-align:center;
+}
+
+/* mini profile wheel */
+.mini-wheel{
+  width:100%;aspect-ratio:1;max-width:320px;margin:0 auto;
+  position:relative;
+}
+.mini-wheel canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body data-cc-id="cc-1">
+<div class="noise"></div>
+<div class="vignette"></div>
+<header>
+  <h1>A.I.R.LAB</h1>
+  <p>Pick and click on the left flavour wheel your preferred flavour notes to create your new flavour profile.</p>
+  <p>At A.I.R. we build flavour from the ground up for our Non-Alcoholic Adult Drink Experiences. Therefore we create mature and complex flavour palates.</p>
+</header>
+<div class="legend" data-cc-id="cc-5">
+  <div class="legend-item"><div class="legend-dot" style="background:#6b9960;color:#6b9960"></div>Primary</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#c9a030;color:#c9a030"></div>Secondary</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#b87050;color:#b87050"></div>Tertiary</div>
+</div>
+
+<div class="app">
+  <div class="col">
+    <div class="col-title">Master Wheel</div>
+    <div class="stage" id="masterStage">
+      <div class="tip" id="masterTip"></div>
+      <div class="hint">drag · scroll · click · drag to phase</div>
+    </div>
+  </div>
+
+  <div class="col col-right">
+    <div class="phase-card" id="phaseCard">
+      <div class="phase-head">
+        <div></div>
+        <div class="phase-head-label strong">NOSE</div>
+        <div class="phase-head-label strong">MOUTH</div>
+        <div class="phase-head-label strong">LENGTH</div>
+      </div>
+      <div class="phase-grid" id="phaseGrid">
+        <div class="phase-side">Flavour Notions</div>
+        <div class="phase-col" data-phase="nose" id="col-nose"></div>
+        <div class="phase-col" data-phase="mouth" id="col-mouth"></div>
+        <div class="phase-col" data-phase="length" id="col-length"></div>
+      </div>
+      <div class="read-line">Read the flavour profile from left to right: first the aromas on the nose, then the layers of flavour on the palate, and finally the nuances in the finish.</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:16px;margin-top:16px;align-items:start;">
+      <div>
+        <div class="col-title" style="margin-bottom:8px;">Profile Wheel</div>
+        <div class="mini-wheel" id="customStage">
+          <div class="tip" id="customTip"></div>
+          <div class="empty-state" id="emptyState">
+            <div class="ico">🍷</div>
+            <p style="font-size:.78rem;">Your profile appears here as you build</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="selection-bar">
+          <div class="bar-header">
+            <span class="bar-title">Selected Aromas</span>
+            <span class="bar-count" id="barCount">0</span>
+          </div>
+          <div class="chips" id="chips">
+            <div class="chips-empty">Click the wheel to add aromas...</div>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:10px;">
+          <button class="btn btn-primary" id="btnDownload" disabled onclick="downloadPNG()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download PNG
+          </button>
+          <button class="btn btn-ghost" id="btnClear" disabled onclick="clearAll()">Clear all</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><em>＋</em>🌸 Pear Blossom added</div>
+
+<!-- Tweaks panel -->
+<div id="tweaksPanel" style="display:none;position:fixed;bottom:20px;right:20px;z-index:500;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border:1px solid var(--hair);border-radius:16px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.15);font-size:.78rem;min-width:220px">
+  <div style="font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);font-size:.68rem;margin-bottom:10px">Tweaks</div>
+  <div style="margin-bottom:10px">
+    <div style="margin-bottom:6px;color:var(--text-dim)">Pill style</div>
+    <div style="display:flex;gap:4px">
+      <button data-tw-pill="rounded" class="tw-btn">Rounded</button>
+      <button data-tw-pill="sharp" class="tw-btn">Sharp</button>
+      <button data-tw-pill="glassy" class="tw-btn">Glassy</button>
+    </div>
+  </div>
+  <div>
+    <div style="margin-bottom:6px;color:var(--text-dim)">Background</div>
+    <div style="display:flex;gap:4px">
+      <button data-tw-bg="light" class="tw-btn">Light</button>
+      <button data-tw-bg="dark" class="tw-btn">Dark</button>
+      <button data-tw-bg="hybrid" class="tw-btn">Hybrid</button>
+    </div>
+  </div>
+</div>
+<style>
+  .tw-btn{flex:1;padding:6px 8px;border-radius:8px;border:1px solid var(--hair);background:rgba(0,0,0,.04);color:var(--text);font-size:.72rem;cursor:pointer;transition:all .15s;font-family:inherit}
+  .tw-btn:hover{background:rgba(0,0,0,.08)}
+  .tw-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATA (Wijn Fouten removed)
+// ═══════════════════════════════════════════════════════════════════
+const DATA = {
+  "Primary Aromas": {
+    color:"#7ec48a", light:"#a8e0b2", dark:"#4e9a5f",
+    subs: {
+      "Citrus": [
+        {n:"Orange",e:"🍊"},{n:"Blood Orange",e:"🍊"},{n:"Grape",e:"🍇"},
+        {n:"Lemon",e:"🍋"},{n:"Lime",e:"🍈"},{n:"Sour Orange",e:"🍊"},
+        {n:"Yellow Grapefruit",e:"🍊"},{n:"Orange Peel",e:"🍊"},{n:"Mandarin",e:"🍊"},
+        {n:"Bergamot",e:"🫖"},
+      ],
+      "Tree Fruit": [
+        {n:"Peach",e:"🍑"},{n:"Nectarine",e:"🍑"},{n:"Apricot",e:"🍑"},
+        {n:"Mango",e:"🥭"},{n:"Green Apple",e:"🍏"},{n:"Red Apple",e:"🍎"},
+        {n:"Pear",e:"🍐"},{n:"Quince",e:"🍐"},
+      ],
+      "Tropical Fruit": [
+        {n:"Gooseberry",e:"🟢"},{n:"Banana",e:"🍌"},{n:"Pineapple",e:"🍍"},
+        {n:"Bubblegum",e:"🫧"},{n:"Passion Fruit",e:"🥝"},{n:"Lychee",e:"🔮"},
+        {n:"Watermelon",e:"🍉"},{n:"Melon",e:"🍈"},{n:"Fig",e:"🟤"},
+        {n:"Papaya",e:"🥭"},{n:"Kiwi",e:"🥝"},{n:"Coconut",e:"🥥"},
+      ],
+      "Red Fruit": [
+        {n:"Red Cherry Apple",e:"🍎"},{n:"Strawberry",e:"🍓"},{n:"Raspberry",e:"🍓"},
+        {n:"Cherry",e:"🍒"},{n:"Pomegranate",e:"❤️"},{n:"Redcurrant",e:"🔴"},
+        {n:"Red Plum",e:"🟣"},
+      ],
+      "Black Fruit": [
+        {n:"Blackcurrant",e:"⚫"},{n:"Blackberry",e:"🫐"},{n:"Black Cherry",e:"🍒"},
+        {n:"Black Plum",e:"🟣"},{n:"Blueberry",e:"🫐"},{n:"Black Olive",e:"🫒"},
+      ],
+      "Vegetal": [
+        {n:"Beetroot",e:"🟤"},{n:"Grass",e:"🌿"},{n:"Tomato",e:"🍅"},
+        {n:"Fennel",e:"🌿"},{n:"Bell Pepper",e:"🫑"},{n:"Jalapeño",e:"🌶️"},
+        {n:"Asparagus",e:"🌿"},{n:"Artichoke",e:"🌿"},{n:"Green Pepper",e:"🫑"},
+      ],
+      "Floral": [
+        {n:"Rose",e:"🌹"},{n:"Lavender",e:"💜"},{n:"Violet",e:"💜"},
+        {n:"Hibiscus",e:"🌺"},{n:"Peony",e:"🌸"},{n:"Orchid",e:"🌸"},
+        {n:"Acacia",e:"🌼"},{n:"Pear Blossom",e:"🌸"},{n:"Jasmine",e:"🌸"},
+        {n:"Orange Blossom",e:"🌼"},{n:"Honeysuckle",e:"🌼"},{n:"Geranium",e:"🌸"},
+        {n:"Green Tea",e:"🍵"},
+      ],
+      "Spices": [
+        {n:"Clove",e:"🟤"},{n:"Red Pepper",e:"🌶️"},{n:"Black Pepper",e:"⚫"},
+        {n:"White Pepper",e:"⚪"},{n:"Nutmeg",e:"🟤"},{n:"Rosemary",e:"🌿"},
+        {n:"Cardamom",e:"🟢"},{n:"Dill",e:"🌿"},{n:"Eucalyptus",e:"🌿"},
+        {n:"Lemongrass",e:"🌿"},{n:"Anise",e:"⭐"},{n:"Ginger",e:"🫚"},
+        {n:"Mint",e:"🍃"},{n:"Licorice",e:"🟤"},{n:"Saffron",e:"🟡"},
+        {n:"Beeswax",e:"🍯"},{n:"Thyme",e:"🌿"},
+      ],
+      "Mineral": [
+        {n:"Flint",e:"🪨"},{n:"Chalk",e:"⬜"},{n:"Slate",e:"🪨"},
+        {n:"Graphite",e:"✏️"},{n:"Tar",e:"⬛"},{n:"Gunpowder",e:"💥"},{n:"Sulfite",e:"💨"},
+      ],
+    }
+  },
+  "Secondary Aromas": {
+    color:"#f2c94c", light:"#ffe089", dark:"#c99a20",
+    subs: {
+      "Yeast": [
+        {n:"Bread",e:"🍞"},{n:"Brioche",e:"🥐"},{n:"Biscuit",e:"🍪"},
+        {n:"Butter",e:"🧈"},{n:"Cream",e:"🥛"},{n:"Cheesecake",e:"🍰"},{n:"Yogurt",e:"🥛"},
+      ],
+      "Malo": [
+        {n:"Crumble",e:"🥧"},{n:"Apple Pie",e:"🥧"},{n:"Marshmallow",e:"🍬"},
+        {n:"Sourdough",e:"🍞"},{n:"Licorice Candy",e:"🍬"},{n:"Toffee",e:"🍬"},
+      ],
+      "Oak": [
+        {n:"Coconut",e:"🥥"},{n:"Espresso",e:"☕"},{n:"Vanilla",e:"🤎"},
+        {n:"Chocolate",e:"🍫"},{n:"Burnt Caramel",e:"🍮"},{n:"Sandalwood",e:"🪵"},
+        {n:"Mocha",e:"☕"},{n:"Toasted",e:"🔥"},{n:"Hazelnut",e:"🌰"},
+        {n:"Resin",e:"🪵"},{n:"Cedar",e:"🌲"},{n:"Almond",e:"🌰"},
+        {n:"Cane Sugar",e:"🍬"},{n:"Milk",e:"🥛"},
+      ],
+    }
+  },
+  "Tertiary Aromas": {
+    color:"#ff8f6b", light:"#ffb5a0", dark:"#d96a4a",
+    subs: {
+      "Development": [
+        {n:"Sugar",e:"🍬"},{n:"Honey",e:"🍯"},{n:"Caramel",e:"🍮"},
+        {n:"Brown Truffle",e:"🍄"},{n:"White Truffle",e:"🍄"},{n:"Leather",e:"👞"},
+        {n:"Tobacco",e:"🍂"},{n:"Wet Leaves",e:"🍂"},{n:"Mushrooms",e:"🍄"},
+        {n:"Musk",e:"🦌"},{n:"Earth",e:"🟫"},{n:"Garlic",e:"🧄"},
+      ],
+      "Oxidative": [
+        {n:"Straw",e:"🌾"},{n:"Meat",e:"🥩"},{n:"Dried Fruit",e:"🍇"},
+        {n:"Dried Fig",e:"🟤"},{n:"Date",e:"🟤"},{n:"Compote",e:"🍯"},
+        {n:"Marmalade",e:"🍊"},{n:"Dried Plum",e:"🟣"},{n:"Raisin",e:"🍇"},
+      ],
+    }
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE & GEOMETRY DATA
+// ═══════════════════════════════════════════════════════════════════
+const selectedAromas = new Set();
+// Phase model: ordered list { key, phase:'nose'|'mouth'|'length', span:1|2|3 }
+const phaseItems = [];
+function addAromaToPhase(key, phase){
+  phase = phase || 'nose';
+  selectedAromas.add(key);
+  const idx = phaseItems.findIndex(p=>p.key===key);
+  if(idx>=0) phaseItems.splice(idx,1);
+  phaseItems.push({key, phase, impact:60});
+}
+function removeAromaAll(key){
+  selectedAromas.delete(key);
+  const idx = phaseItems.findIndex(p=>p.key===key);
+  if(idx>=0) phaseItems.splice(idx,1);
+}
+let items=[], subs=[], cats=[];
+
+(function build(){
+  const catNames=Object.keys(DATA);
+  let total=0;
+  catNames.forEach(c=>Object.values(DATA[c].subs).forEach(a=>total+=a.length));
+  let ang=-Math.PI/2;
+  catNames.forEach(cn=>{
+    const cat=DATA[cn];
+    const cnt=Object.values(cat.subs).reduce((s,a)=>s+a.length,0);
+    const cAng=(cnt/total)*Math.PI*2;
+    cats.push({name:cn, a0:ang, a1:ang+cAng, ...cat});
+    Object.keys(cat.subs).forEach(sn=>{
+      const arr=cat.subs[sn];
+      const sAng=(arr.length/total)*Math.PI*2;
+      subs.push({name:sn, cat:cn, a0:ang, a1:ang+sAng, color:cat.color, light:cat.light, dark:cat.dark});
+      arr.forEach(item=>{
+        const iAng=(1/total)*Math.PI*2;
+        const key=`${cn}|${sn}|${item.n}`;
+        items.push({...item, cat:cn, sub:sn, a0:ang, a1:ang+iAng, color:cat.color, light:cat.light, dark:cat.dark, key});
+        ang+=iAng;
+      });
+    });
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// 3D WHEEL BUILDER
+// ═══════════════════════════════════════════════════════════════════
+function hexToColor(hex){ return new THREE.Color(hex); }
+
+// Build an annular-sector "wedge" as an ExtrudeGeometry
+function wedgeGeometry(rIn, rOut, a0, a1, depth){
+  const shape = new THREE.Shape();
+  const steps = Math.max(3, Math.ceil((a1-a0)*16));
+  // Outer arc
+  shape.moveTo(Math.cos(a0)*rOut, Math.sin(a0)*rOut);
+  for(let i=1;i<=steps;i++){
+    const t=a0+(a1-a0)*(i/steps);
+    shape.lineTo(Math.cos(t)*rOut, Math.sin(t)*rOut);
+  }
+  // Inner arc (reverse)
+  for(let i=steps;i>=0;i--){
+    const t=a0+(a1-a0)*(i/steps);
+    shape.lineTo(Math.cos(t)*rIn, Math.sin(t)*rIn);
+  }
+  shape.closePath();
+  const geom = new THREE.ExtrudeGeometry(shape,{
+    depth: depth,
+    bevelEnabled:true,
+    bevelThickness: depth*0.18,
+    bevelSize: Math.min(0.04, depth*0.18),
+    bevelSegments:2,
+    curveSegments:1,
+  });
+  geom.translate(0,0,-depth/2);
+  return geom;
+}
+
+// Canvas-texture label for segment (radial)
+function makeLabelTexture(emoji, text, fontSize=62, width=640, height=260, opts={}){
+  const c = document.createElement('canvas');
+  c.width = width; c.height = height;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,width,height);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  // Emoji
+  if(emoji){
+    ctx.font = `${fontSize*1.4}px "Apple Color Emoji","Segoe UI Emoji",serif`;
+    ctx.fillText(emoji, width/2, height*0.30);
+  }
+  // Name — outlined for readability
+  ctx.font = `${opts.weight||700} ${fontSize}px "Geist", system-ui, sans-serif`;
+  // Shrink to fit
+  let fs = fontSize;
+  while(ctx.measureText(text).width > width*0.92 && fs>20){
+    fs-=2;
+    ctx.font = `${opts.weight||700} ${fs}px "Geist", system-ui, sans-serif`;
+  }
+  const ty = emoji ? height*0.74 : height*0.5;
+  ctx.lineWidth = Math.max(4, fs*0.12);
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.lineJoin='round';
+  ctx.strokeText(text, width/2, ty);
+  ctx.fillStyle = opts.textColor || '#ffffff';
+  ctx.shadowColor='rgba(0,0,0,0.6)'; ctx.shadowBlur=4;
+  ctx.fillText(text, width/2, ty);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 16;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeCategoryTexture(text, width=1024, height=144){
+  const c=document.createElement('canvas');
+  c.width=width; c.height=height;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,width,height);
+  ctx.font='800 76px "Geist", system-ui, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.lineWidth=10; ctx.strokeStyle='rgba(0,0,0,0.85)'; ctx.lineJoin='round';
+  ctx.strokeText(text.toUpperCase(), width/2, height/2);
+  ctx.fillStyle='#fff';
+  ctx.shadowColor='rgba(0,0,0,0.7)'; ctx.shadowBlur=6;
+  ctx.fillText(text.toUpperCase(), width/2, height/2);
+  const tex=new THREE.CanvasTexture(c);
+  tex.anisotropy=16;
+  return tex;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SCENE FACTORY — builds a full 3D wheel inside a container
+// ═══════════════════════════════════════════════════════════════════
+function createWheel(containerEl, opts={}){
+  const W = containerEl.clientWidth;
+  const H = containerEl.clientHeight;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xf5f5f7, 14, 42);
+
+  const camera = new THREE.PerspectiveCamera(36, W/H, 0.1, 100);
+  camera.position.set(0, 0, 14);
+
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(W,H,false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  containerEl.appendChild(renderer.domElement);
+
+  // Lights — bright, neutral, Apple-like
+  const amb = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(amb);
+  const key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(5,8,6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xcfe1ff, 0.4);
+  rim.position.set(-6,-4,3); scene.add(rim);
+  const warm = new THREE.PointLight(0xffd8b8, 0.45, 20);
+  warm.position.set(0,0,5); scene.add(warm);
+
+  // Wheel pivot group (rotates)
+  const wheel = new THREE.Group();
+  scene.add(wheel);
+
+  // Give it a slight permanent tilt
+  wheel.rotation.x = -0.35;
+
+  // Base disc underneath (soft light)
+  const baseGeom = new THREE.CircleGeometry(4.2, 96);
+  const baseMat = new THREE.MeshStandardMaterial({
+    color:0xffffff, metalness:0.05, roughness:0.85,
+    transparent:true, opacity:0.55,
+  });
+  const base = new THREE.Mesh(baseGeom, baseMat);
+  base.position.z = -0.6;
+  wheel.add(base);
+
+  // Decorative outer ring (soft accent)
+  const ringGeom = new THREE.RingGeometry(4.05, 4.15, 128);
+  const ringMat = new THREE.MeshStandardMaterial({
+    color:0xff7a47, metalness:0.3, roughness:0.5,
+    emissive:0xff9d73, emissiveIntensity:0.25,
+    side:THREE.DoubleSide,
+    transparent:true, opacity:0.7,
+  });
+  const ring = new THREE.Mesh(ringGeom, ringMat);
+  wheel.add(ring);
+
+  // Collections for interactive items
+  const segmentMeshes = []; // {mesh, data, restZ, restColor}
+  const subMeshes = [];
+  const catMeshes = [];
+  const labelSprites = [];
+  const floatingEmojis = []; // for selection bursts
+
+  return {
+    scene, camera, renderer, wheel, containerEl,
+    segmentMeshes, subMeshes, catMeshes, labelSprites, floatingEmojis,
+    opts,
+  };
+}
+
+// Populate a wheel with segments using a given item set
+function populateWheel(W, itemsArr, subsArr, catsArr, opts={}){
+  const {wheel, segmentMeshes, subMeshes, catMeshes, labelSprites} = W;
+  const showEmoji = !!opts.showEmoji;
+
+  // Clear old content (keep base + ring which we added in createWheel)
+  const toRemove = [];
+  wheel.children.forEach(ch=>{
+    if(ch.userData.isContent) toRemove.push(ch);
+  });
+  toRemove.forEach(ch=>{
+    wheel.remove(ch);
+    if(ch.geometry) ch.geometry.dispose();
+    if(ch.material){
+      if(ch.material.map) ch.material.map.dispose();
+      ch.material.dispose();
+    }
+  });
+  segmentMeshes.length=0; subMeshes.length=0; catMeshes.length=0; labelSprites.length=0;
+
+  // Radii
+  const R0=0.55, R1=1.35, R2=2.1, R3=3.9;
+  const catDepth=0.35, subDepth=0.18, itemDepth=0.55;
+
+  // ─── Categories (innermost ring, tall extrusion)
+  catsArr.forEach(c=>{
+    const geom = wedgeGeometry(R0, R1, c.a0, c.a1, catDepth);
+    const mat = new THREE.MeshStandardMaterial({
+      color: hexToColor(c.color),
+      metalness:0.3, roughness:0.55,
+      emissive: hexToColor(c.dark), emissiveIntensity:0.25,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.userData = {isContent:true, kind:'cat', data:c};
+    wheel.add(mesh);
+    catMeshes.push({mesh, data:c, restZ:0});
+
+    // Category label — curved text on top
+    const mid=(c.a0+c.a1)/2;
+    const tex = makeCategoryTexture(c.name.replace(" Aromas",""));
+    const w = (R1-R0)*1.1, h = w*0.22;
+    const labelGeom = new THREE.PlaneGeometry(w, h);
+    const labelMat = new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false});
+    const label = new THREE.Mesh(labelGeom, labelMat);
+    const lr = (R0+R1)/2;
+    label.position.set(Math.cos(mid)*lr, Math.sin(mid)*lr, catDepth/2+0.01);
+    label.rotation.z = mid + (mid>Math.PI/2 && mid<Math.PI*1.5 ? Math.PI : 0);
+    label.userData={isContent:true};
+    wheel.add(label);
+  });
+
+  // ─── Sub-categories (middle ring)
+  subsArr.forEach(s=>{
+    const geom = wedgeGeometry(R1+0.02, R2, s.a0, s.a1, subDepth);
+    const mat = new THREE.MeshStandardMaterial({
+      color: hexToColor(s.color),
+      metalness:0.2, roughness:0.7,
+      transparent:true, opacity:0.55,
+      emissive: hexToColor(s.dark), emissiveIntensity:0.15,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.userData = {isContent:true, kind:'sub', data:s};
+    wheel.add(mesh);
+    subMeshes.push({mesh, data:s, restZ:0});
+
+    const span=s.a1-s.a0;
+    if(span>0.14){
+      const mid=(s.a0+s.a1)/2;
+      const tex = makeCategoryTexture(s.name, 1024, 100);
+      const w = (R2-R1)*1.3, h = w*0.16;
+      const labelGeom = new THREE.PlaneGeometry(w, h);
+      const labelMat = new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false, opacity:0.85});
+      const label = new THREE.Mesh(labelGeom, labelMat);
+      const lr = (R1+R2)/2;
+      label.position.set(Math.cos(mid)*lr, Math.sin(mid)*lr, subDepth/2+0.01);
+      label.rotation.z = mid + (mid>Math.PI/2 && mid<Math.PI*1.5 ? Math.PI : 0);
+      label.userData={isContent:true};
+      wheel.add(label);
+    }
+  });
+
+  // ─── Items (outer ring, deeply extruded, colored)
+  itemsArr.forEach(it=>{
+    const geom = wedgeGeometry(R2+0.02, R3, it.a0, it.a1, itemDepth);
+    const sel = selectedAromas.has(it.key);
+    const mat = new THREE.MeshStandardMaterial({
+      color: hexToColor(it.color),
+      metalness:0.35, roughness:0.4,
+      transparent:true,
+      opacity: sel ? 0.95 : 0.4,
+      emissive: hexToColor(it.color),
+      emissiveIntensity: sel ? 0.5 : 0.08,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.userData = {isContent:true, kind:'item', data:it};
+    wheel.add(mesh);
+    segmentMeshes.push({
+      mesh, data:it,
+      restZ: sel ? 0.25 : 0,
+      targetZ: sel ? 0.25 : 0,
+      hoverT: 0,
+      selT: sel ? 1 : 0,
+    });
+    mesh.position.z = sel ? 0.25 : 0;
+
+    // Label — oriented radially
+    const mid=(it.a0+it.a1)/2;
+    const tex = showEmoji
+      ? makeLabelTexture(it.e, it.n, 52, 640, 240, {textColor:'#ffffff', weight:700})
+      : makeLabelTexture(null, it.n, 44, 600, 160, {textColor:'#ffffff', weight:600});
+    const w = (R3-R2)*1.0, h = showEmoji ? w*0.42 : w*0.28;
+    const labelGeom = new THREE.PlaneGeometry(w, h);
+    const labelMat = new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false});
+    const label = new THREE.Mesh(labelGeom, labelMat);
+    const lr = R2 + (R3-R2)*0.58;
+    label.position.set(Math.cos(mid)*lr, Math.sin(mid)*lr, itemDepth + 0.15);
+    label.renderOrder = 10;
+    labelMat.depthTest = false;
+    label.rotation.z = mid + (mid>Math.PI/2 && mid<Math.PI*1.5 ? Math.PI : 0);
+    label.userData={isContent:true, labelFor:it.key};
+    wheel.add(label);
+    labelSprites.push({mesh:label, data:it});
+  });
+
+  // Center piece
+  const centerGeom = new THREE.CircleGeometry(R0-0.05, 64);
+  const centerMat = new THREE.MeshStandardMaterial({
+    color:0xffffff, metalness:0.1, roughness:0.5,
+    emissive:0xffe6d6, emissiveIntensity:0.2,
+  });
+  const center = new THREE.Mesh(centerGeom, centerMat);
+  center.position.z = 0.01;
+  center.userData={isContent:true};
+  wheel.add(center);
+
+  // Center emoji sprite
+  const emojiTex = makeLabelTexture('🍷','',72,256,256);
+  const emojiMat = new THREE.SpriteMaterial({map:emojiTex, transparent:true});
+  const emojiSprite = new THREE.Sprite(emojiMat);
+  emojiSprite.scale.set(R0*1.6, R0*1.6, 1);
+  emojiSprite.position.z = 0.1;
+  emojiSprite.userData={isContent:true};
+  wheel.add(emojiSprite);
+
+  // Decorative center ring
+  const cRingGeom = new THREE.RingGeometry(R0-0.02, R0+0.02, 64);
+  const cRingMat = new THREE.MeshStandardMaterial({
+    color:0xff7a47, metalness:0.5, roughness:0.3,
+    emissive:0xff9d73, emissiveIntensity:0.5,
+    side:THREE.DoubleSide,
+  });
+  const cRing = new THREE.Mesh(cRingGeom, cRingMat);
+  cRing.position.z = 0.02;
+  cRing.userData={isContent:true};
+  wheel.add(cRing);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MASTER WHEEL SETUP
+// ═══════════════════════════════════════════════════════════════════
+const masterStage = document.getElementById('masterStage');
+const customStage = document.getElementById('customStage');
+
+const master = createWheel(masterStage);
+populateWheel(master, items, subs, cats);
+
+const custom = createWheel(customStage);
+
+// ═══════════════════════════════════════════════════════════════════
+// INTERACTION — raycasting, drag to rotate, wheel to zoom
+// ═══════════════════════════════════════════════════════════════════
+function wireInteraction(W, opts){
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const dom = W.renderer.domElement;
+
+  const state = {
+    dragging:false, lastX:0, lastY:0,
+    autoSpin: opts.autoSpin !== false,
+    targetRotY: 0, targetRotX: -0.35,
+    curRotY: 0, curRotX: -0.35,
+    zoom: 1, targetZoom: 1,
+    hovered: null,
+    manualRotY: 0,        // user's drag offset (persists)
+    lastInteract: 0,      // last pointer interaction time
+  };
+  W.state = state;
+  if(opts.phase !== undefined) state.phase = opts.phase;
+
+  dom.addEventListener('pointerdown',e=>{
+    state.dragging=true; state.lastX=e.clientX; state.lastY=e.clientY;
+    state.didDrag=false;
+    dom.setPointerCapture(e.pointerId);
+  });
+  dom.addEventListener('pointermove',e=>{
+    const rect = dom.getBoundingClientRect();
+    mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+    mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+
+    if(state.dragging){
+      const dx = e.clientX-state.lastX;
+      const dy = e.clientY-state.lastY;
+      if(Math.abs(dx)+Math.abs(dy)>3) state.didDrag=true;
+      state.manualRotY += dx*0.008;
+      state.targetRotX += dy*0.005;
+      state.targetRotX = Math.max(-1.1, Math.min(0.3, state.targetRotX));
+      state.lastX=e.clientX; state.lastY=e.clientY;
+      state.lastInteract = performance.now();
+    }
+
+    // Raycast for hover
+    raycaster.setFromCamera(mouse, W.camera);
+    const meshes = W.segmentMeshes.map(s=>s.mesh);
+    const hits = raycaster.intersectObjects(meshes, false);
+    const newHovered = hits.length ? hits[0].object.userData.data : null;
+    if(newHovered !== state.hovered){
+      state.hovered = newHovered;
+      dom.style.cursor = newHovered ? 'pointer' : (state.dragging?'grabbing':'grab');
+      opts.onHover && opts.onHover(newHovered, e);
+    } else if(newHovered){
+      opts.onHover && opts.onHover(newHovered, e);
+    }
+  });
+  dom.addEventListener('pointerup',e=>{
+    state.dragging=false;
+    if(!state.didDrag && state.hovered){
+      opts.onClick && opts.onClick(state.hovered);
+    }
+  });
+  dom.addEventListener('pointerleave',()=>{
+    state.dragging=false;
+    if(state.hovered){ state.hovered=null; opts.onHover && opts.onHover(null); }
+  });
+  dom.addEventListener('wheel',e=>{
+    e.preventDefault();
+    state.targetZoom *= (1 - e.deltaY*0.0015);
+    state.targetZoom = Math.max(0.65, Math.min(1.4, state.targetZoom));
+  }, {passive:false});
+}
+
+const masterTip = document.getElementById('masterTip');
+const customTip = document.getElementById('customTip');
+
+wireInteraction(master, {
+  autoSpin:true,
+  phase:0,
+  onHover: (seg, evt)=>{
+    if(seg){
+      const sel = selectedAromas.has(seg.key);
+      masterTip.innerHTML = `<em>${seg.e}</em>${seg.n}<small>${sel?'click to remove':seg.sub+' · click to add to profile'}</small>`;
+      masterTip.classList.add('on');
+      if(evt){
+        const r = masterStage.getBoundingClientRect();
+        masterTip.style.left=(evt.clientX-r.left+16)+'px';
+        masterTip.style.top=(evt.clientY-r.top-20)+'px';
+      }
+    } else masterTip.classList.remove('on');
+  },
+  onClick: (seg)=>{
+    if(selectedAromas.has(seg.key)){
+      removeAromaAll(seg.key);
+      showToast(`${seg.e} ${seg.n} removed`,'remove');
+      refreshMasterSelection();
+      rebuildCustomWheel();
+      updateUI();
+    } else {
+      // Start ghost-drag flow
+      pickupAroma(seg);
+    }
+  }
+});
+
+wireInteraction(custom, {
+  autoSpin:true,
+  phase:Math.PI,
+  onHover: (seg, evt)=>{
+    if(seg){
+      customTip.innerHTML = `<em>${seg.e}</em>${seg.n}<small>click to remove</small>`;
+      customTip.classList.add('on');
+      if(evt){
+        const r = customStage.getBoundingClientRect();
+        customTip.style.left=(evt.clientX-r.left+16)+'px';
+        customTip.style.top=(evt.clientY-r.top-20)+'px';
+      }
+    } else customTip.classList.remove('on');
+  },
+  onClick: (seg)=>{
+    removeAromaAll(seg.key);
+    showToast(`${seg.e} ${seg.n} removed`,'remove');
+    refreshMasterSelection();
+    rebuildCustomWheel();
+    updateUI();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// MATERIAL REFRESH ON SELECTION
+// ═══════════════════════════════════════════════════════════════════
+function refreshMasterSelection(){
+  master.segmentMeshes.forEach(s=>{
+    const sel = selectedAromas.has(s.data.key);
+    s.targetZ = sel ? 0.3 : 0;
+    s.selT = sel ? 1 : 0; // instantly set the target in state
+  });
+  // Also rebuild master labels for weight changes? Too expensive; instead we update material opacity via selT in animate loop.
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CUSTOM WHEEL — rebuild geometry from selection
+// ═══════════════════════════════════════════════════════════════════
+let customItems=[], customSubs=[], customCats=[];
+function rebuildCustomWheel(){
+  customItems=[]; customSubs=[]; customCats=[];
+  if(selectedAromas.size===0){
+    populateWheel(custom, [], [], []);
+    custom.renderer.domElement.style.opacity = 0;
+    document.getElementById('emptyState').style.opacity = 1;
+    return;
+  }
+  // Impact-weighted sizing: each aroma's segment angle = (impact / sumImpact) * 2pi
+  // Fallback: any aroma not in phaseItems (just-selected) gets weight 60.
+  const weightFor = (key)=>{
+    const p = phaseItems.find(x=>x.key===key);
+    const v = p && typeof p.impact==='number' ? p.impact : 60;
+    return Math.max(1, v); // floor of 1 so 0% still shows a sliver
+  };
+  let totalW = 0;
+  selectedAromas.forEach(k=>{ totalW += weightFor(k); });
+
+  const structure={};
+  selectedAromas.forEach(key=>{
+    const [cat,sub,name]=key.split('|');
+    if(!structure[cat]) structure[cat]={};
+    if(!structure[cat][sub]) structure[cat][sub]=[];
+    const orig=items.find(i=>i.key===key);
+    if(orig) structure[cat][sub].push(orig);
+  });
+  let ang=-Math.PI/2;
+  Object.keys(structure).forEach(cn=>{
+    const catData=DATA[cn];
+    const catItems=Object.values(structure[cn]).flat();
+    const catW = catItems.reduce((s,i)=>s+weightFor(i.key),0);
+    const cAng=(catW/totalW)*Math.PI*2;
+    customCats.push({name:cn, a0:ang, a1:ang+cAng, color:catData.color, light:catData.light, dark:catData.dark});
+    Object.keys(structure[cn]).forEach(sn=>{
+      const arr=structure[cn][sn];
+      const subW = arr.reduce((s,i)=>s+weightFor(i.key),0);
+      const sAng=(subW/totalW)*Math.PI*2;
+      customSubs.push({name:sn, cat:cn, a0:ang, a1:ang+sAng, color:catData.color, light:catData.light, dark:catData.dark});
+      arr.forEach(orig=>{
+        const w = weightFor(orig.key);
+        const iAng=(w/totalW)*Math.PI*2;
+        customItems.push({...orig, a0:ang, a1:ang+iAng});
+        ang+=iAng;
+      });
+    });
+  });
+  populateWheel(custom, customItems, customSubs, customCats, {showEmoji:true});
+  // All custom segments are "selected"; override
+  custom.segmentMeshes.forEach(s=>{ s.targetZ=0.25; s.selT=1; });
+  custom.renderer.domElement.style.opacity = 1;
+  document.getElementById('emptyState').style.opacity = 0;
+
+  // Pop-in animation: start segments from 0 z, scale from 0
+  custom.segmentMeshes.forEach((s,i)=>{
+    s.mesh.scale.set(0.01,0.01,0.01);
+    s.mesh.userData.popStart = performance.now()+i*18;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SELECTION BURST ANIMATION
+// ═══════════════════════════════════════════════════════════════════
+function spawnBurst(W, seg){
+  const mid=(seg.a0+seg.a1)/2;
+  const r = 3.2;
+  const startPos = new THREE.Vector3(Math.cos(mid)*r, Math.sin(mid)*r, 0.6);
+
+  // Spawn a small emoji sprite that flies to the center then fades
+  const tex = makeLabelTexture(seg.e,'',120,256,256);
+  const mat = new THREE.SpriteMaterial({map:tex, transparent:true, opacity:1, depthTest:false});
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.copy(startPos);
+  sprite.scale.set(0.6,0.6,1);
+  sprite.userData = {
+    isContent:true, burst:true,
+    start: performance.now(), dur:900,
+    from: startPos.clone(),
+    to: new THREE.Vector3(0,0,1.2),
+  };
+  W.wheel.add(sprite);
+  W.floatingEmojis.push(sprite);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ANIMATION LOOP
+// ═══════════════════════════════════════════════════════════════════
+const lerp = (a,b,t)=>a+(b-a)*t;
+
+function animate(){
+  const now = performance.now();
+  [master, custom].forEach(W=>{
+    const s = W.state;
+    if(!s) return;
+
+    // Slow oscillation: ±12% of a full turn around the user's manual offset (~ ±0.754 rad)
+    // Very slow — 28s per full cycle. Only when the user isn't actively dragging.
+    const OSC_AMP = Math.PI * 2 * 0.05; // 5% of 360°
+    const OSC_PERIOD = 28; // seconds
+    if(!s.dragging){
+      const t = (now/1000) * (Math.PI*2/OSC_PERIOD);
+      s.targetRotY = s.manualRotY + Math.sin(t + (s.phase||0)) * OSC_AMP;
+    }
+    s.curRotY = lerp(s.curRotY, s.targetRotY, 0.08);
+    s.curRotX = lerp(s.curRotX, s.targetRotX, 0.1);
+    s.zoom = lerp(s.zoom, s.targetZoom, 0.1);
+    W.wheel.rotation.y = s.curRotY;
+    W.wheel.rotation.x = s.curRotX;
+    W.wheel.scale.setScalar(s.zoom);
+
+    // Hover + selection animation on segments
+    W.segmentMeshes.forEach(sg=>{
+      const isHover = s.hovered === sg.data;
+      sg.hoverT = lerp(sg.hoverT, isHover?1:0, 0.18);
+      const sel = selectedAromas.has(sg.data.key) || (W===custom); // all custom are "selected"
+      const targetSelT = sel?1:0;
+      sg.selT = lerp(sg.selT, targetSelT, 0.15);
+
+      // Pop-in scaling for newly added custom segments
+      if(sg.mesh.userData.popStart){
+        const t = Math.max(0, Math.min(1, (now - sg.mesh.userData.popStart)/420));
+        const e = 1 - Math.pow(1-t,3);
+        sg.mesh.scale.setScalar(e);
+        if(t>=1) delete sg.mesh.userData.popStart;
+      }
+
+      // Z lift
+      const liftBase = 0.3 * sg.selT;
+      const liftHover = 0.28 * sg.hoverT;
+      sg.mesh.position.z = liftBase + liftHover;
+
+      // Emissive + opacity driven by state
+      const m = sg.mesh.material;
+      m.opacity = 0.35 + 0.6*sg.selT + 0.25*sg.hoverT;
+      m.opacity = Math.min(1, m.opacity);
+      m.emissiveIntensity = 0.08 + 0.5*sg.selT + 0.35*sg.hoverT;
+    });
+
+    // Floating emoji bursts
+    for(let i=W.floatingEmojis.length-1;i>=0;i--){
+      const sp = W.floatingEmojis[i];
+      const u = sp.userData;
+      const t = (now - u.start)/u.dur;
+      if(t>=1){
+        W.wheel.remove(sp);
+        sp.material.map.dispose();
+        sp.material.dispose();
+        W.floatingEmojis.splice(i,1);
+        continue;
+      }
+      const e = 1 - Math.pow(1-t,2);
+      sp.position.lerpVectors(u.from, u.to, e);
+      sp.position.z = u.from.z + (1.8)*Math.sin(t*Math.PI);
+      sp.scale.setScalar(lerp(0.6, 1.8, e));
+      sp.material.opacity = 1-t;
+    }
+
+    W.renderer.render(W.scene, W.camera);
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ═══════════════════════════════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════════════════════════════
+function resizeWheel(W, el){
+  const w = el.clientWidth, h = el.clientHeight;
+  W.renderer.setSize(w,h,false);
+  W.camera.aspect = w/h;
+  W.camera.updateProjectionMatrix();
+}
+function resizeAll(){
+  resizeWheel(master, masterStage);
+  resizeWheel(custom, customStage);
+}
+window.addEventListener('resize', resizeAll);
+resizeAll();
+
+// ═══════════════════════════════════════════════════════════════════
+// UI: chips + buttons + PHASE TABLE
+// ═══════════════════════════════════════════════════════════════════
+function rgba(hex,a){
+  return `rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;
+}
+
+const PHASES = ['nose','mouth','length'];
+
+function renderPhaseTable(){
+  PHASES.forEach(ph=>{
+    let col = document.getElementById('col-'+ph);
+    col.innerHTML='';
+    const here = phaseItems.filter(p=>p.phase===ph);
+    if(here.length===0){
+      col.innerHTML = `<div class="phase-col-empty">Click aromas on the wheel to add to <strong>${ph[0].toUpperCase()+ph.slice(1)}</strong></div>`;
+    } else {
+      here.forEach(p=>{
+        const it = items.find(i=>i.key===p.key); if(!it) return;
+        col.appendChild(makePill(p, it));
+      });
+    }
+  });
+}
+function renderSpanPills(){}
+
+function normalizedImpact(key){
+  let total = 0;
+  selectedAromas.forEach(k=>{
+    const p = phaseItems.find(x=>x.key===k);
+    total += (p && typeof p.impact==='number' ? Math.max(1,p.impact) : 60);
+  });
+  const p = phaseItems.find(x=>x.key===key);
+  const raw = (p && typeof p.impact==='number' ? Math.max(1,p.impact) : 60);
+  return total>0 ? Math.round(raw/total*100) : 0;
+}
+function refreshImpactLabels(){
+  document.querySelectorAll('.ap').forEach(el=>{
+    const k = el.dataset.key; if(!k) return;
+    const lbl = el.querySelector('.ap-impact-value');
+    if(lbl) lbl.textContent = normalizedImpact(k)+'%';
+  });
+}
+function makePill(p, it){
+  if(p.impact==null) p.impact = 60;
+  const el = document.createElement('div');
+  el.className='ap';
+  el.style.background = rgba(it.color, .16);
+  el.style.borderColor = rgba(it.color, .35);
+  el.dataset.key = p.key;
+  el.draggable = false;
+  el.innerHTML = `
+    <span class="ap-emoji">${it.e}</span>
+    <span class="ap-name">${it.n}</span>
+    <span class="ap-remove" title="remove">✕</span>
+    <div class="ap-slider-row">
+      <input type="range" class="ap-slider" min="0" max="100" value="${p.impact}" aria-label="impact">
+      <span class="ap-impact-value">${normalizedImpact(p.key)}%</span>
+    </div>
+  `;
+  // Color slider thumb via accent color of this aroma
+  const slider = el.querySelector('.ap-slider');
+  slider.style.setProperty('accent-color', it.color);
+  slider.addEventListener('input', ev=>{
+    ev.stopPropagation();
+    p.impact = +slider.value;
+    refreshImpactLabels();
+    rebuildCustomWheel();
+  });
+  slider.addEventListener('pointerdown', ev=>ev.stopPropagation());
+  // Remove
+  el.querySelector('.ap-remove').addEventListener('click', ev=>{
+    ev.stopPropagation();
+    removeAromaAll(p.key);
+    refreshMasterSelection();
+    rebuildCustomWheel();
+    updateUI();
+  });
+  // Pill drag
+  el.addEventListener('pointerdown', ev=>{
+    if(ev.target.classList.contains('ap-remove')) return;
+    if(ev.target.classList.contains('ap-slider')) return;
+    startPillDrag(p, el, it, ev);
+  });
+  return el;
+}
+
+function renderSpanPills(){
+  // Remove old spans
+  document.querySelectorAll('.ap-span').forEach(el=>el.remove());
+  const grid = document.getElementById('phaseGrid');
+  if(!grid) return;
+  const gridRect = grid.getBoundingClientRect();
+  const cols = {};
+  PHASES.forEach(ph=>{
+    const c = document.getElementById('col-'+ph).getBoundingClientRect();
+    cols[ph] = {left:c.left-gridRect.left, right:c.right-gridRect.left, top:c.top-gridRect.top};
+  });
+
+  phaseItems.filter(p=>p.span>1).forEach((p, i)=>{
+    const it = items.find(x=>x.key===p.key); if(!it) return;
+    const startIdx = PHASES.indexOf(p.phase);
+    const endIdx = Math.min(2, startIdx + p.span - 1);
+    const left = cols[PHASES[startIdx]].left;
+    const right = cols[PHASES[endIdx]].right;
+    const top = cols[p.phase].top + 12 + i*44; // stack them
+    const el = document.createElement('div');
+    el.className = 'ap ap-span';
+    el.style.left = left+'px';
+    el.style.top = top+'px';
+    el.style.width = (right-left)+'px';
+    el.style.background = rgba(it.color, .22);
+    el.style.borderColor = rgba(it.color, .45);
+    el.dataset.key = p.key;
+    el.innerHTML = `
+      <span class="ap-emoji">${it.e}</span>
+      <span class="ap-name">${it.n}</span>
+      <span class="ap-remove" title="remove">✕</span>
+      <span class="ap-resize" title="shrink"></span>
+    `;
+    el.querySelector('.ap-remove').addEventListener('click', ev=>{
+      ev.stopPropagation();
+      removeAromaAll(p.key);
+      refreshMasterSelection();
+      rebuildCustomWheel();
+      updateUI();
+    });
+    el.addEventListener('pointerdown', ev=>{
+      if(ev.target.classList.contains('ap-resize')) return startResize(p, el, ev);
+      if(ev.target.classList.contains('ap-remove')) return;
+      startPillDrag(p, el, it, ev);
+    });
+    grid.appendChild(el);
+  });
+}
+
+// ---------- Pickup from wheel → drop on a phase column ----------
+let ghost=null, ghostKey=null;
+function pickupAroma(seg){
+  // Create a floating ghost pill attached to cursor
+  if(ghost) destroyGhost();
+  ghostKey = seg.key;
+  ghost = document.createElement('div');
+  ghost.className = 'ap ghost';
+  ghost.style.background = rgba(seg.color, .22);
+  ghost.style.borderColor = rgba(seg.color, .45);
+  ghost.innerHTML = `<span class="ap-emoji">${seg.e}</span><span class="ap-name">${seg.n}</span>`;
+  document.body.appendChild(ghost);
+  document.body.style.cursor='grabbing';
+  document.addEventListener('pointermove', onGhostMove);
+  document.addEventListener('pointerdown', onGhostDrop, {once:false, capture:true});
+  showToast(`${seg.e} Drop on Nose, Mouth or Length`,'add');
+}
+function onGhostMove(ev){
+  if(!ghost) return;
+  ghost.style.left = ev.clientX+'px';
+  ghost.style.top = ev.clientY+'px';
+  // Highlight column under cursor
+  const phaseEl = document.elementFromPoint(ev.clientX, ev.clientY);
+  PHASES.forEach(ph=>{
+    document.getElementById('col-'+ph).classList.toggle('over',
+      phaseEl && phaseEl.closest && phaseEl.closest('[data-phase="'+ph+'"]'));
+  });
+}
+function onGhostDrop(ev){
+  if(!ghost) return;
+  const target = document.elementFromPoint(ev.clientX, ev.clientY);
+  const col = target && target.closest && target.closest('[data-phase]');
+  if(col){
+    const phase = col.dataset.phase;
+    const seg = items.find(i=>i.key===ghostKey);
+    addAromaToPhase(ghostKey, phase);
+    showToast(`${seg.e} ${seg.n} → ${phase}`,'add');
+    spawnBurst(master, seg);
+    refreshMasterSelection();
+    rebuildCustomWheel();
+    updateUI();
+    destroyGhost();
+    ev.stopPropagation();
+    ev.preventDefault();
+  } else {
+    // Cancel if click is off
+    destroyGhost();
+  }
+}
+function destroyGhost(){
+  if(ghost){ ghost.remove(); ghost=null; ghostKey=null; }
+  document.body.style.cursor='';
+  document.removeEventListener('pointermove', onGhostMove);
+  document.removeEventListener('pointerdown', onGhostDrop, true);
+  PHASES.forEach(ph=>document.getElementById('col-'+ph).classList.remove('over'));
+}
+
+// ---------- Pill drag (reorder Y / move phase) ----------
+function startPillDrag(p, el, it, ev){
+  ev.preventDefault();
+  el.classList.add('dragging');
+  const ghost2 = el.cloneNode(true);
+  ghost2.classList.add('ghost');
+  ghost2.classList.remove('dragging');
+  ghost2.style.left = ev.clientX+'px';
+  ghost2.style.top = ev.clientY+'px';
+  ghost2.style.width = el.offsetWidth+'px';
+  document.body.appendChild(ghost2);
+  const move = e=>{
+    ghost2.style.left = e.clientX+'px';
+    ghost2.style.top = e.clientY+'px';
+    PHASES.forEach(ph=>{
+      const c = document.getElementById('col-'+ph);
+      const r = c.getBoundingClientRect();
+      c.classList.toggle('over', e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom);
+    });
+  };
+  const up = e=>{
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    ghost2.remove();
+    el.classList.remove('dragging');
+    PHASES.forEach(ph=>document.getElementById('col-'+ph).classList.remove('over'));
+    // Find drop target
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    const col = target && target.closest && target.closest('[data-phase]');
+    if(col){
+      const phase = col.dataset.phase;
+      // Reorder: insert based on Y among existing items in that column
+      const here = phaseItems.filter(x=>x.phase===phase && x!==p);
+      // Remove p from list
+      const idx = phaseItems.findIndex(x=>x===p);
+      if(idx>=0) phaseItems.splice(idx,1);
+      p.phase = phase;
+      // insert position: iterate through visible pills in that column
+      const pills = [...col.querySelectorAll('.ap')];
+      let insertAt = phaseItems.length;
+      for(const pi of pills){
+        const r = pi.getBoundingClientRect();
+        if(e.clientY < r.top + r.height/2){
+          const k = pi.dataset.key;
+          const targetIdx = phaseItems.findIndex(x=>x.key===k);
+          if(targetIdx>=0){ insertAt = targetIdx; break; }
+        }
+      }
+      phaseItems.splice(insertAt, 0, p);
+      updateUI();
+    }
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+// ---------- Pill resize (extend span) ----------
+function startResize(p, el, ev){
+  ev.preventDefault(); ev.stopPropagation();
+  const startX = ev.clientX;
+  const startSpan = p.span;
+  const colW = document.getElementById('col-nose').getBoundingClientRect().width + 10;
+  const move = e=>{
+    const dx = e.clientX - startX;
+    let newSpan = startSpan + Math.round(dx / colW);
+    const maxSpan = 3 - PHASES.indexOf(p.phase);
+    newSpan = Math.max(1, Math.min(maxSpan, newSpan));
+    if(newSpan !== p.span){
+      p.span = newSpan;
+      updateUI();
+    }
+  };
+  const up = ()=>{
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+// ---------- updateUI ----------
+function updateUI(){
+  const chips = document.getElementById('chips');
+  const count = document.getElementById('barCount');
+  count.textContent = selectedAromas.size;
+  if(selectedAromas.size===0){
+    chips.innerHTML = '<div class="chips-empty">Click the wheel to add aromas...</div>';
+  } else {
+    let html='';
+    selectedAromas.forEach(key=>{
+      const it = items.find(i=>i.key===key);
+      if(!it) return;
+      html+=`<div class="chip" style="background:${rgba(it.color,.16)}" onclick="removeAroma('${key.replace(/'/g,"\\'")}')">
+        <span class="chip-emoji">${it.e}</span>${it.n}<span class="chip-x">✕</span>
+      </div>`;
+    });
+    chips.innerHTML = html;
+  }
+  document.getElementById('btnDownload').disabled = selectedAromas.size===0;
+  document.getElementById('btnClear').disabled = selectedAromas.size===0;
+  renderPhaseTable();
+}
+window.addEventListener('resize', ()=>renderSpanPills());
+
+function removeAroma(key){
+  const it = items.find(i=>i.key===key);
+  removeAromaAll(key);
+  if(it) showToast(`${it.e} ${it.n} removed`,'remove');
+  refreshMasterSelection();
+  rebuildCustomWheel();
+  updateUI();
+}
+function clearAll(){
+  selectedAromas.clear();
+  phaseItems.length = 0;
+  showToast('All cleared','remove');
+  refreshMasterSelection();
+  rebuildCustomWheel();
+  updateUI();
+}
+function downloadPNG(){
+  if(selectedAromas.size===0) return;
+  // Temporarily render at higher resolution
+  const oldW = custom.renderer.domElement.width, oldH=custom.renderer.domElement.height;
+  const size = 2048;
+  custom.renderer.setSize(size,size,false);
+  custom.camera.aspect = 1;
+  custom.camera.updateProjectionMatrix();
+  custom.renderer.render(custom.scene, custom.camera);
+  const dataURL = custom.renderer.domElement.toDataURL('image/png');
+  // Restore
+  custom.renderer.setSize(oldW, oldH, false);
+  custom.camera.aspect = oldW/oldH;
+  custom.camera.updateProjectionMatrix();
+
+  const a = document.createElement('a');
+  a.href = dataURL; a.download = 'my-aroma-profile.png';
+  a.click();
+  showToast('🖼️ PNG downloaded!','add');
+}
+let toastTimer;
+function showToast(msg,type){
+  const t = document.getElementById('toast');
+  t.innerHTML = (type==='add'?'<em>＋</em>':'<em>－</em>')+msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+// Initial
+updateUI();
+
+// ===== TWEAKS =====
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "pill": "glassy",
+  "bg": "light"
+}/*EDITMODE-END*/;
+function applyTweaks(t){
+  document.body.dataset.pill = t.pill;
+  document.body.dataset.bg = t.bg;
+  document.querySelectorAll('[data-tw-pill]').forEach(b=>b.classList.toggle('active', b.dataset.twPill===t.pill));
+  document.querySelectorAll('[data-tw-bg]').forEach(b=>b.classList.toggle('active', b.dataset.twBg===t.bg));
+}
+let currentTweaks = {...TWEAK_DEFAULTS};
+applyTweaks(currentTweaks);
+
+document.addEventListener('click', e=>{
+  const bPill = e.target.closest('[data-tw-pill]');
+  const bBg = e.target.closest('[data-tw-bg]');
+  if(bPill){
+    currentTweaks.pill = bPill.dataset.twPill;
+    applyTweaks(currentTweaks);
+    window.parent.postMessage({type:'__edit_mode_set_keys', edits:{pill: currentTweaks.pill}},'*');
+    renderSpanPills();
+  }
+  if(bBg){
+    currentTweaks.bg = bBg.dataset.twBg;
+    applyTweaks(currentTweaks);
+    window.parent.postMessage({type:'__edit_mode_set_keys', edits:{bg: currentTweaks.bg}},'*');
+  }
+});
+
+window.addEventListener('message', ev=>{
+  const d = ev.data || {};
+  if(d.type==='__activate_edit_mode'){
+    document.getElementById('tweaksPanel').style.display='block';
+  } else if(d.type==='__deactivate_edit_mode'){
+    document.getElementById('tweaksPanel').style.display='none';
+  }
+});
+window.parent.postMessage({type:'__edit_mode_available'},'*');
+</script>
+
+
+</body></html>
